@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SBR Column Stripper Robotic Arm Control API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: arm
+    description: Robotic arm controls
+  - name: sensors
+    description: Sensor readings
+  - name: cycles
+    description: Cleaning cycles
+  - name: alerts
+    description: Alerts and faults
+  - name: schedules
+    description: Automation schedules
+  - name: logs
+    description: Historical logs
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,256 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /arm/status:
+    get:
+      operationId: getArmStatus
+      tags: [arm]
+      summary: Get current arm position and status
+      responses:
+        "200":
+          description: Arm status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArmStatus"
+
+  /arm/command:
+    post:
+      operationId: sendArmCommand
+      tags: [arm]
+      summary: Send a movement command to the arm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArmCommandInput"
+      responses:
+        "200":
+          description: Command accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArmStatus"
+
+  /sensors/latest:
+    get:
+      operationId: getSensorReadings
+      tags: [sensors]
+      summary: Get latest sensor readings
+      responses:
+        "200":
+          description: Sensor readings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SensorReadings"
+
+  /sensors/history:
+    get:
+      operationId: getSensorHistory
+      tags: [sensors]
+      summary: Get sensor reading history (last 24 hours)
+      responses:
+        "200":
+          description: Sensor history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SensorReadings"
+
+  /cycles/current:
+    get:
+      operationId: getCurrentCycle
+      tags: [cycles]
+      summary: Get current cleaning cycle status
+      responses:
+        "200":
+          description: Current cycle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CleaningCycle"
+
+  /cycles:
+    post:
+      operationId: startCycle
+      tags: [cycles]
+      summary: Start a new cleaning cycle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CycleInput"
+      responses:
+        "201":
+          description: Cycle started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CleaningCycle"
+
+  /cycles/{id}/stop:
+    post:
+      operationId: stopCycle
+      tags: [cycles]
+      summary: Stop or pause a cleaning cycle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CycleStopInput"
+      responses:
+        "200":
+          description: Cycle updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CleaningCycle"
+
+  /alerts:
+    get:
+      operationId: getAlerts
+      tags: [alerts]
+      summary: Get all active and recent alerts
+      responses:
+        "200":
+          description: Alerts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+
+  /alerts/{id}/acknowledge:
+    post:
+      operationId: acknowledgeAlert
+      tags: [alerts]
+      summary: Acknowledge an alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alert acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+  /schedules:
+    get:
+      operationId: getSchedules
+      tags: [schedules]
+      summary: List all cleaning schedules
+      responses:
+        "200":
+          description: Schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Schedule"
+    post:
+      operationId: createSchedule
+      tags: [schedules]
+      summary: Create a new cleaning schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleInput"
+      responses:
+        "201":
+          description: Schedule created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+
+  /schedules/{id}:
+    patch:
+      operationId: updateSchedule
+      tags: [schedules]
+      summary: Update a schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleUpdate"
+      responses:
+        "200":
+          description: Schedule updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+    delete:
+      operationId: deleteSchedule
+      tags: [schedules]
+      summary: Delete a schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /logs:
+    get:
+      operationId: getLogs
+      tags: [logs]
+      summary: Get historical cleaning run logs
+      responses:
+        "200":
+          description: Logs list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CycleLog"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [logs]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +291,219 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ArmStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+        extensionPct:
+          type: number
+          description: Extension percentage 0-100
+        rotationDeg:
+          type: number
+          description: Rotation in degrees 0-360
+        verticalPosMm:
+          type: number
+          description: Vertical position in mm
+        state:
+          type: string
+          description: idle | moving | cleaning | error | homing
+        lastCommandAt:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, extensionPct, rotationDeg, verticalPosMm, state, updatedAt]
+
+    ArmCommandInput:
+      type: object
+      properties:
+        command:
+          type: string
+          description: extend | retract | rotate_cw | rotate_ccw | move_up | move_down | home | start_clean | stop
+        value:
+          type: ["number", "null"]
+          description: Optional value (e.g. target angle or extension %)
+      required: [command]
+
+    SensorReadings:
+      type: object
+      properties:
+        id:
+          type: integer
+        pressureBar:
+          type: number
+          description: Pressure in bar
+        temperatureC:
+          type: number
+          description: Temperature in Celsius
+        latexBuildupPct:
+          type: number
+          description: Latex buildup level 0-100%
+        flowRateLpm:
+          type: number
+          description: Flow rate in liters per minute
+        vibrationMs2:
+          type: number
+          description: Vibration in m/s2
+        recordedAt:
+          type: string
+      required: [id, pressureBar, temperatureC, latexBuildupPct, flowRateLpm, vibrationMs2, recordedAt]
+
+    CleaningCycle:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          description: running | paused | complete | aborted | pending
+        progressPct:
+          type: number
+        startedAt:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
+        durationSec:
+          type: ["integer", "null"]
+        columnId:
+          type: string
+        triggeredBy:
+          type: string
+          description: manual | schedule | auto
+        notes:
+          type: ["string", "null"]
+      required: [id, status, progressPct, columnId, triggeredBy]
+
+    CycleInput:
+      type: object
+      properties:
+        columnId:
+          type: string
+        triggeredBy:
+          type: string
+        notes:
+          type: ["string", "null"]
+      required: [columnId, triggeredBy]
+
+    CycleStopInput:
+      type: object
+      properties:
+        action:
+          type: string
+          description: pause | abort
+      required: [action]
+
+    Alert:
+      type: object
+      properties:
+        id:
+          type: integer
+        severity:
+          type: string
+          description: critical | warning | info
+        type:
+          type: string
+          description: overpressure | overtemperature | high_buildup | arm_fault | comm_loss | maintenance_due
+        message:
+          type: string
+        acknowledged:
+          type: boolean
+        acknowledgedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, severity, type, message, acknowledged, createdAt]
+
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        columnId:
+          type: string
+        cronExpression:
+          type: string
+        enabled:
+          type: boolean
+        nextRunAt:
+          type: ["string", "null"]
+        lastRunAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, name, columnId, cronExpression, enabled, createdAt]
+
+    ScheduleInput:
+      type: object
+      properties:
+        name:
+          type: string
+        columnId:
+          type: string
+        cronExpression:
+          type: string
+        enabled:
+          type: boolean
+      required: [name, columnId, cronExpression, enabled]
+
+    ScheduleUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        cronExpression:
+          type: string
+        enabled:
+          type: boolean
+
+    CycleLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        columnId:
+          type: string
+        status:
+          type: string
+        durationSec:
+          type: ["integer", "null"]
+        triggeredBy:
+          type: string
+        latexRemovedPct:
+          type: ["number", "null"]
+        startedAt:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required: [id, columnId, status, triggeredBy]
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalCyclesToday:
+          type: integer
+        successfulCyclesToday:
+          type: integer
+        activeAlerts:
+          type: integer
+        criticalAlerts:
+          type: integer
+        avgLatexBuildup:
+          type: number
+        avgTemperature:
+          type: number
+        avgPressure:
+          type: number
+        armState:
+          type: string
+        lastCleanedAt:
+          type: ["string", "null"]
+        upcomingSchedules:
+          type: integer
+      required: [totalCyclesToday, successfulCyclesToday, activeAlerts, criticalAlerts, avgLatexBuildup, avgTemperature, avgPressure, armState, upcomingSchedules]
