@@ -1,10 +1,7 @@
-import { AppLayout } from "@/components/layout/AppLayout";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-
+import { AppLayout } from "@/components/layout/AppLayout";
 import Dashboard from "@/pages/dashboard";
 import Controls from "@/pages/controls";
 import Cycles from "@/pages/cycles";
@@ -12,35 +9,43 @@ import Sensors from "@/pages/sensors";
 import Alerts from "@/pages/alerts";
 import Schedules from "@/pages/schedules";
 import Logs from "@/pages/logs";
+import NotFound from "@/pages/not-found";
+import VideoTemplate from "@/components/video/VideoTemplate";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 0,
+      retry: 1,
+    },
+  },
+});
 
-function Router() {
+function DashboardApp() {
   return (
-    <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/controls" component={Controls} />
-      <Route path="/cycles" component={Cycles} />
-      <Route path="/sensors" component={Sensors} />
-      <Route path="/alerts" component={Alerts} />
-      <Route path="/schedules" component={Schedules} />
-      <Route path="/logs" component={Logs} />
-      <Route component={NotFound} />
-    </Switch>
+    <AppLayout>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/controls" component={Controls} />
+        <Route path="/cycles" component={Cycles} />
+        <Route path="/sensors" component={Sensors} />
+        <Route path="/alerts" component={Alerts} />
+        <Route path="/schedules" component={Schedules} />
+        <Route path="/logs" component={Logs} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppLayout>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <AppLayout>
-            <Router />
-          </AppLayout>
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
+      <Switch>
+        <Route path="/demo" component={VideoTemplate} />
+        <Route component={DashboardApp} />
+      </Switch>
+      <Toaster />
     </QueryClientProvider>
   );
 }
