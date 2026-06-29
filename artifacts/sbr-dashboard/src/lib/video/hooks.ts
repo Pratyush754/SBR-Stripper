@@ -1,28 +1,100 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
-export function useVideoPlayer({ durations }: { durations: Record<string, number> }) {
+interface UseVideoPlayerOptions {
+  durations: Record<string, number>;
+}
+
+interface VideoPlayerState {
+  currentScene: number;
+  isPlaying: boolean;
+  progress: number;
+  totalScenes: number;
+  togglePlay: () => void;
+  next: () => void;
+  prev: () => void;
+  goToScene: (index: number) => void;
+}
+
+export function useVideoPlayer({ durations }: UseVideoPlayerOptions): VideoPlayerState {
+  const keys = Object.keys(durations);
   const [currentScene, setCurrentScene] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  const rafRef = useRef<number | null>(null);
+  const elapsedRef = useRef(0);
+  const sceneRef = useRef(currentScene);
+  sceneRef.current = currentScene;
+
+  const cancelRaf = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
+  const goToScene = useCallback((index: number) => {
+    cancelRaf();
+    elapsedRef.current = 0;
+    setCurrentScene(index);
+    setProgress(0);
+  }, [cancelRaf]);
+
+  const next = useCallback(() => {
+    cancelRaf();
+    elapsedRef.current = 0;
+    setProgress(0);
+    setCurrentScene(s => (s + 1) % keys.length);
+  }, [cancelRaf, keys.length]);
+
+  const prev = useCallback(() => {
+    cancelRaf();
+    elapsedRef.current = 0;
+    setProgress(0);
+    setCurrentScene(s => (s - 1 + keys.length) % keys.length);
+  }, [cancelRaf, keys.length]);
+
+  const togglePlay = useCallback(() => {
+    setIsPlaying(p => !p);
+  }, []);
 
   useEffect(() => {
-    const keys = Object.keys(durations);
-    if (keys.length === 0) return;
+    if (!isPlaying) {
+      cancelRaf();
+      return;
+    }
 
-    let timeoutId: NodeJS.Timeout;
-    const playScene = (index: number) => {
-      setCurrentScene(index);
-      const sceneKey = keys[index];
-      const duration = durations[sceneKey];
-      
-      timeoutId = setTimeout(() => {
-        const nextIndex = (index + 1) % keys.length;
-        playScene(nextIndex);
-      }, duration);
+    const duration = durations[keys[currentScene]];
+    const startElapsed = elapsedRef.current;
+    const startTime = performance.now() - startElapsed;
+
+    const tick = () => {
+      const elapsed = performance.now() - startTime;
+      const p = Math.min(elapsed / duration, 1);
+      elapsedRef.current = elapsed;
+      setProgress(p);
+
+      if (p >= 1) {
+        elapsedRef.current = 0;
+        setCurrentScene(s => (s + 1) % keys.length);
+        setProgress(0);
+      } else {
+        rafRef.current = requestAnimationFrame(tick);
+      }
     };
 
-    playScene(0);
+    rafRef.current = requestAnimationFrame(tick);
+    return cancelRaf;
+  }, [isPlaying, currentScene, durations, keys, cancelRaf]);
 
-    return () => clearTimeout(timeoutId);
-  }, [durations]);
-
-  return { currentScene };
+  return {
+    currentScene,
+    isPlaying,
+    progress,
+    totalScenes: keys.length,
+    togglePlay,
+    next,
+    prev,
+    goToScene,
+  };
 }
