@@ -10,8 +10,6 @@ import Alerts from "@/pages/alerts";
 import Schedules from "@/pages/schedules";
 import Logs from "@/pages/logs";
 import NotFound from "@/pages/not-found";
-import VideoTemplate from "@/components/video/VideoTemplate";
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -41,10 +39,7 @@ function DashboardApp() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <Switch>
-        <Route path="/demo" component={VideoTemplate} />
-        <Route component={DashboardApp} />
-      </Switch>
+      <DashboardApp />
       <Toaster />
     </QueryClientProvider>
   );
