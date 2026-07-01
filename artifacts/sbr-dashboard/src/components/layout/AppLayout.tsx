@@ -7,6 +7,7 @@ import {
   Crosshair, 
   LayoutDashboard, 
   Settings2,
+  SlidersHorizontal,
   Menu
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { href: "/alerts", label: "System Alerts", icon: AlertTriangle },
   { href: "/schedules", label: "Schedules", icon: Calendar },
   { href: "/logs", label: "Operation Logs", icon: Clock },
+  { href: "/column-config", label: "Column Config", icon: SlidersHorizontal },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
